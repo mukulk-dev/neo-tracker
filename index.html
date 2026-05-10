@@ -1,0 +1,331 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:13px;color:var(--color-text-primary);background:transparent}
+.wrap{padding:0 0 2rem}
+.topbar{display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:12px}
+.topbar h1{font-size:16px;font-weight:500;flex:0 0 auto}
+.badge-count{font-size:11px;font-weight:500;padding:2px 8px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-tertiary)}
+.spacer{flex:1}
+input[type=search]{font-size:12px;padding:5px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);width:180px}
+select.filter{font-size:12px;padding:5px 8px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 14px;font-size:11px;color:var(--color-text-secondary)}
+.stat b{display:block;font-size:18px;font-weight:500;color:var(--color-text-primary);line-height:1.2}
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-align:left;padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);position:sticky;top:0;z-index:2}
+.tbl td{padding:5px 8px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:top}
+.tbl tr:hover td{background:var(--color-background-secondary)}
+.cat-row td{background:var(--color-background-secondary);font-size:11px;font-weight:500;color:var(--color-text-secondary);padding:5px 8px;letter-spacing:.04em}
+.task-cell{font-size:12px;line-height:1.4;color:var(--color-text-primary)}
+select.status{font-size:11px;padding:2px 6px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);width:100%}
+.editable{font-size:11px;width:100%;background:transparent;border:none;color:var(--color-text-secondary);resize:none;font-family:var(--font-sans);line-height:1.4;cursor:text}
+.editable:focus{outline:1px solid var(--color-border-info);background:var(--color-background-primary);border-radius:4px;padding:2px;color:var(--color-text-primary)}
+.pri{font-size:10px;font-weight:500;padding:2px 7px;border-radius:var(--border-radius-md);display:inline-block}
+.pri-Critical{background:#FCEBEB;color:#A32D2D}
+.pri-High{background:#FAEEDA;color:#854F0B}
+.pri-Medium{background:#E6F1FB;color:#185FA5}
+.pri-Low{background:#EAF3DE;color:#3B6D11}
+.st-done{color:#0F6E56}
+.st-inprog{color:#854F0B}
+.st-waiting{color:#185FA5}
+.st-blocked{color:#A32D2D}
+.st-not{color:var(--color-text-secondary)}
+.add-btn{margin-top:12px;font-size:12px;padding:6px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer}
+.add-btn:hover{background:var(--color-background-secondary)}
+.saved{font-size:11px;color:var(--color-text-secondary);opacity:0;transition:opacity .3s}
+.saved.show{opacity:1}
+.del-btn{font-size:11px;cursor:pointer;color:var(--color-text-secondary);background:none;border:none;opacity:0;padding:0 2px}
+.tbl tr:hover .del-btn{opacity:1}
+.del-btn:hover{color:#A32D2D}
+</style>
+
+<div class="wrap">
+<h2 class="sr-only">Neovarsity Growth Tracker — 80+ initiatives across 10 categories, editable inline with auto-save.</h2>
+<div class="topbar">
+  <h1>Neovarsity Growth Tracker</h1>
+  <span class="badge-count" id="rowcount">0 tasks</span>
+  <div class="spacer"></div>
+  <span class="saved" id="saved-ind">Saved</span>
+  <input type="search" id="srch" placeholder="Search tasks..." oninput="renderTable()">
+  <select class="filter" id="catFilter" onchange="renderTable()"><option value="">All categories</option></select>
+  <select class="filter" id="stFilter" onchange="renderTable()">
+    <option value="">All statuses</option>
+    <option>Done</option><option>In Progress</option><option>Waiting</option><option>Blocked</option><option>Not Started</option>
+  </select>
+  <select class="filter" id="priFilter" onchange="renderTable()">
+    <option value="">All priorities</option>
+    <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
+  </select>
+</div>
+<div class="stats" id="stats"></div>
+<div style="overflow-x:auto">
+<table class="tbl" id="tbl">
+<colgroup>
+  <col style="width:110px">
+  <col style="width:220px">
+  <col style="width:130px">
+  <col style="width:90px">
+  <col style="width:160px">
+  <col style="width:72px">
+  <col style="width:140px">
+  <col style="width:28px">
+</colgroup>
+<thead><tr>
+  <th>Category</th><th>Initiative / Task</th><th>Status</th><th>Owner</th><th>Next Action / Blocker</th><th>Priority</th><th>Notes</th><th></th>
+</tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+<button class="add-btn" onclick="addRow()">+ Add task</button>
+</div>
+
+<script>
+const STATUSES=['Done','In Progress','Waiting','Blocked','Not Started'];
+const PRIORITIES=['Critical','High','Medium','Low'];
+const CATEGORIES=['ELECTIVES','PRICE INCREASE','INTENT FORM','WEBSITE SEO','LANDING PAGE','WARM OLDER BATCHES','CALENDLY FUNNEL','MARKETING POA','WOOLF USP','ALUMNI CONNECT','AMA STRATEGY','PLACEMENT REPORT','KPIs'];
+
+const DEFAULT_DATA=[
+  {id:1,cat:'ELECTIVES',task:'Add 12 new cross-electives (GenAI + Cybersecurity + Cloud etc.)',status:'Done',owner:'Aayush',next:'Approval pending from Aayush. Verified by sales team.',pri:'High',notes:'All electives added and verified by sales team + manager Aayush.'},
+  {id:2,cat:'ELECTIVES',task:'Full-Stack LLD & Development 1-3 + Capstone (DSML/AIML)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'Cross-elective for DSML/AIML students wanting to build ML-powered web apps'},
+  {id:3,cat:'ELECTIVES',task:'Backend Project (Adv Programming + LLD + ASE) — open to DSML/AIML',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'Already offered to DevOps. Open to DSML/AIML too. ML engineers who can build backends are 2x more hireable.'},
+  {id:4,cat:'ELECTIVES',task:'TypeScript + Next.js + Production Readiness (Academy 3.0)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'New in Academy 3.0 — useful for anyone building products'},
+  {id:5,cat:'ELECTIVES',task:'Data Analytics & Visualisation (AIML cross-elective)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'AIML brochure has no analytics/viz content currently'},
+  {id:6,cat:'ELECTIVES',task:'Product Analytics (AIML + DevOps)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'High-demand for AI PM career path. Neither AIML nor DevOps has this.'},
+  {id:7,cat:'ELECTIVES',task:'Cloud & Data Analytics on AWS (DSML 3.0 cross-elective)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'High',notes:'AIML has no cloud at all currently'},
+  {id:8,cat:'ELECTIVES',task:'Gen AI for Data Analytics & Automation (DSML 3.0)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'High',notes:'Different angle from SWE GenAI — focused on data workflows'},
+  {id:9,cat:'ELECTIVES',task:'AI-Powered Cybersecurity (NEW — pure Neovarsity differentiator)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'High',notes:'Not in Academy or DSML at all'},
+  {id:10,cat:'ELECTIVES',task:'AI Product Management (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'High',notes:'Academy has no PM content. DSML has Product Analytics but not AI PM.'},
+  {id:11,cat:'ELECTIVES',task:'Data Sovereignty & Compliance Engineering (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'India-specific + market-urgent. Not in any program.'},
+  {id:12,cat:'ELECTIVES',task:'AI Red Teaming & Model Security (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'Frontier content. Not in any program.'},
+  {id:13,cat:'ELECTIVES',task:'Multi-Modal AI (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'Academy/DSML covers basic agents but not vision-language models'},
+  {id:14,cat:'ELECTIVES',task:'Enterprise AI Architecture (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Medium',notes:'Academy has system design but not AI-specific platform design'},
+  {id:15,cat:'ELECTIVES',task:'Platform & Infra PM (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'Low',notes:'Not in any program'},
+  {id:16,cat:'ELECTIVES',task:'Advanced Fine-Tuning — LoRA + RLHF + DPO (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'High',notes:'DSML 3.0 covers ML but not LLM fine-tuning specifically'},
+  {id:17,cat:'ELECTIVES',task:'LLMOps — production (NEW)',status:'Done',owner:'Aayush',next:'Approval pending',pri:'High',notes:'DSML has MLOps but not LLM-specific ops (model serving, prompt versioning, cost routing)'},
+  {id:18,cat:'PRICE INCREASE',task:'₹10,000–15,000 price increase on Neovarsity upgrade',status:'In Progress',owner:'Aayush',next:'Discussed with sales team. Final decision pending Aayush.',pri:'High',notes:'Once finalised: announce 45 days in advance. Use old price as limited-time lock-in for warm leads.'},
+  {id:19,cat:'PRICE INCREASE',task:"Publish 'What's New in Neovarsity' comparison card to justify increase",status:'Not Started',owner:'TBD',next:'Depends on price finalisation by Aayush',pri:'High',notes:"Conversion lever — announce 'price going up on [date]' to drive 30-35 conversions"},
+  {id:20,cat:'INTENT FORM',task:'Intent form rollout to learners (must not disturb current pipeline)',status:'In Progress',owner:'You + Pallabi + Aayush',next:'1st: Check with Pallabi how to remove people from pipeline. 2nd: Discuss rollout content with Aayush.',pri:'High',notes:'Two blockers to resolve before rollout.'},
+  {id:21,cat:'INTENT FORM',task:'Define content for intent form rollout',status:'In Progress',owner:'Aayush',next:'Discuss with Aayush',pri:'High',notes:'Dependent on pipeline removal process with Pallabi being resolved first'},
+  {id:22,cat:'WEBSITE SEO',task:'Final SEO audit submitted to Goel — get TAT per item',status:'Waiting',owner:'Goel + Aayush',next:'Goel says it will take time. Discuss with Aayush: push for at least 1 item live per week. Get TAT from Goel.',pri:'High',notes:''},
+  {id:23,cat:'WEBSITE SEO',task:'Calendly positioning fix',status:'Waiting',owner:'Goel',next:'Get TAT from Goel for this specific item. Priority quick win.',pri:'High',notes:''},
+  {id:24,cat:'WEBSITE SEO',task:'Brochure updates',status:'Waiting',owner:'Goel',next:'Get TAT from Goel',pri:'High',notes:''},
+  {id:25,cat:'WEBSITE SEO',task:'Curriculum updates on website (add new electives)',status:'Waiting',owner:'Goel',next:'Get TAT from Goel',pri:'High',notes:''},
+  {id:26,cat:'WEBSITE SEO',task:'Neo 3.0 launch details on website',status:'Waiting',owner:'Goel',next:'Get TAT from Goel',pri:'High',notes:'Key update for new batch positioning'},
+  {id:27,cat:'WEBSITE SEO',task:'Course-specific landing pages (Acad + DSML + DevOps + AIML) — 2000+ words each',status:'Not Started',owner:'Goel / Dev Team',next:'Week 1-2 target per plan',pri:'High',notes:'No unique meta titles/descriptions per track currently'},
+  {id:28,cat:'WEBSITE SEO',task:'Launch /neovarsity/blog/ with 50+ articles',status:'Not Started',owner:'Content Team',next:'Week 3+ — start with 10 comparison posts',pri:'High',notes:'Missing blog/content hub is a major gap'},
+  {id:29,cat:'WEBSITE SEO',task:'Add schema markup — Course + FAQ + EducationalOrg',status:'Not Started',owner:'Dev Team',next:'Plan with Goel',pri:'Medium',notes:'Needed for rich snippets in search'},
+  {id:30,cat:'WEBSITE SEO',task:'Comparison pages vs competitors (Scaler vs upGrad, vs Great Learning, etc.)',status:'Not Started',owner:'Content Team',next:'Week 3-4 target — 10 comparison posts',pri:'High',notes:'Strong SEO signal currently missing'},
+  {id:31,cat:'WEBSITE SEO',task:'Programmatic SEO — 100+ long-tail pages',status:'Not Started',owner:'Dev Team',next:'Long-term — plan after basic changes are live',pri:'Medium',notes:''},
+  {id:32,cat:'WEBSITE SEO',task:'Internal linking from Scaler Topics (high-DA) to Neovarsity',status:'Not Started',owner:'Content Team',next:'Can start anytime',pri:'Medium',notes:''},
+  {id:33,cat:'WEBSITE SEO',task:'Individual alumni success story pages with schema markup',status:'Not Started',owner:'Content / Dev',next:'Week 9-12 target',pri:'Medium',notes:''},
+  {id:34,cat:'WEBSITE SEO',task:'External backlink strategy — Shiksha, CollegeDunia, Financial Express PR',status:'Not Started',owner:'Marketing',next:'Ongoing outreach',pri:'Low',notes:''},
+  {id:35,cat:'LANDING PAGE',task:"Hero redesign — bold value prop + countdown timer + cohort seats",status:'Not Started',owner:'Dev / Design + Goel',next:'Depends on TAT from Goel',pri:'High',notes:"Current 'What's stopping you' headline doesn't convey value. New: 'Earn Globally Recognized MS in CS at 5% the cost of a US degree'"},
+  {id:36,cat:'LANDING PAGE',task:'Add video testimonials — 3-4 embedded (career switchers + salary growth)',status:'Not Started',owner:'Content Team',next:'Requires filming/sourcing alumni',pri:'High',notes:'Current text testimonials with small photos are weak'},
+  {id:37,cat:'LANDING PAGE',task:'ROI calculator / salary comparison (US MS ₹70L vs Neovarsity + before/after)',status:'Not Started',owner:'Dev Team',next:'Depends on TAT from Goel',pri:'High',notes:''},
+  {id:38,cat:'LANDING PAGE',task:'WhatsApp sticky button',status:'Not Started',owner:'Dev Team',next:'Quick win — push for immediate',pri:'Medium',notes:''},
+  {id:39,cat:'LANDING PAGE',task:'Urgency section — price increase countdown + batch closing countdown',status:'Not Started',owner:'Dev Team',next:'After price finalised by Aayush',pri:'High',notes:''},
+  {id:40,cat:'LANDING PAGE',task:"Social proof counter — 1000+ learners + salary % + companies",status:'Not Started',owner:'Dev Team',next:'Depends on Goel TAT',pri:'Medium',notes:''},
+  {id:41,cat:'LANDING PAGE',task:'Expand FAQ to 25+ questions with schema markup',status:'Not Started',owner:'Content Team',next:'Can start immediately',pri:'Medium',notes:''},
+  {id:42,cat:'WARM OLDER BATCHES',task:"Alumni Price Lock Expiry — 15-day old pricing offer",status:'Not Started',owner:'Marketing',next:'Depends on price increase finalisation by Aayush',pri:'High',notes:"'As an alum, you get old pricing before it expires'"},
+  {id:43,cat:'WARM OLDER BATCHES',task:"Peer Progress Emails — FOMO batch social proof",status:'Not Started',owner:'Marketing',next:'Can start drafting now',pri:'High',notes:"'47 learners from your batch have already enrolled. Here are 3 success stories.'"},
+  {id:44,cat:'WARM OLDER BATCHES',task:'Course Completion Milestone Nudge — trigger at 60%+ of Scaler curriculum',status:'Not Started',owner:'Marketing + Product',next:'Needs LMS trigger setup',pri:'High',notes:"'You're 60% done. Upgrade to MS now.'"},
+  {id:45,cat:'WARM OLDER BATCHES',task:"Batch Closing Announcement — 30-day eligibility window",status:'Not Started',owner:'Marketing',next:'Can start immediately',pri:'High',notes:''},
+  {id:46,cat:'WARM OLDER BATCHES',task:"Exclusive Older-Batch Webinar — 'Neovarsity 3.0: What's Changed'",status:'Not Started',owner:'Marketing + Aayush',next:'Plan date and host',pri:'High',notes:'Live Q&A + special enrollment link'},
+  {id:47,cat:'WARM OLDER BATCHES',task:'Salary Gap Data Email — personalised per batch',status:'Not Started',owner:'Marketing + Data',next:'Needs batch salary data pull first',pri:'High',notes:"'MS holders earn 35% more. Your batch avg salary is X. MS holders avg is Y.'"},
+  {id:48,cat:'WARM OLDER BATCHES',task:'Restructured EMI mails — highlight no-cost EMI plan to new learners',status:'Not Started',owner:'Marketing',next:'Can draft and send now',pri:'High',notes:'Highlight existing no-cost EMI plan better. Do not create new plan.'},
+  {id:49,cat:'WARM OLDER BATCHES',task:'LinkedIn Success Story Tagging — organic FOMO in alumni networks',status:'Not Started',owner:'Marketing',next:'Needs alumni content pipeline',pri:'Medium',notes:''},
+  {id:50,cat:'WARM OLDER BATCHES',task:'New Elective Launch Email to older batches',status:'Not Started',owner:'Marketing',next:'After elective approval by Aayush',pri:'High',notes:"'New GenAI/Cybersecurity electives added. Early enrollees get first access.'"},
+  {id:51,cat:'CALENDLY FUNNEL',task:'Diagnose why booking CTA shows/hides inconsistently for some learners',status:'Blocked',owner:'Dev Team',next:'Investigate immediately — root cause unknown. Priority bug.',pri:'Critical',notes:'Nothing on Calendly funnel started yet. This is the first thing to fix.'},
+  {id:52,cat:'CALENDLY FUNNEL',task:"Move primary 'Book 1:1 CTA' above the fold + sticky on mobile bottom",status:'Not Started',owner:'Dev Team',next:'Depends on TAT from Goel',pri:'High',notes:''},
+  {id:53,cat:'CALENDLY FUNNEL',task:'Page speed optimisation — LCP below 2.5s on mobile',status:'Not Started',owner:'Dev Team',next:'Run PageSpeed Insights first. Defer above-fold 3rd party scripts.',pri:'High',notes:''},
+  {id:54,cat:'CALENDLY FUNNEL',task:'Shorten booking form to 3 fields only — Name, Phone, Programme',status:'Not Started',owner:'Dev Team',next:'Quick fix once dev time allocated',pri:'High',notes:"Add copy above calendar: 'In 20 mins you'll learn: eligibility, fee, ROI, next batch date.'"},
+  {id:55,cat:'CALENDLY FUNNEL',task:'Counsellor slots — open 7-10pm IST weekdays + full weekends',status:'Not Started',owner:'Ops / Counselling',next:'Check and fix slot availability',pri:'High',notes:'Alert needed if slots drop below threshold'},
+  {id:56,cat:'CALENDLY FUNNEL',task:'Automated reminders — SMS + WhatsApp + email at 24hr + 1hr before call',status:'Not Started',owner:'Marketing / Tech',next:'Set up automation',pri:'High',notes:'Include click-to-reschedule link in every reminder'},
+  {id:57,cat:'CALENDLY FUNNEL',task:"Social proof next to CTA — '2847 booked this month'",status:'Not Started',owner:'Dev Team',next:'Quick win — can test A/B',pri:'Medium',notes:''},
+  {id:58,cat:'CALENDLY FUNNEL',task:"A/B test hero CTA copy — 3-way: 'Book 1:1' vs 'Talk to Alumni' vs 'See if I qualify'",status:'Not Started',owner:'Marketing + Dev',next:'Plan after basic fixes done',pri:'Medium',notes:''},
+  {id:59,cat:'CALENDLY FUNNEL',task:'Exit-intent popup for leaving users',status:'Not Started',owner:'Dev Team',next:'Depends on Goel TAT',pri:'Medium',notes:''},
+  {id:60,cat:'MARKETING POA',task:'Alumni LinkedIn Posts + testimonials (Scaler organic)',status:'Not Started',owner:'Marketing',next:'Needs alumni content pipeline first',pri:'High',notes:'Nothing in Marketing POA is working right now'},
+  {id:61,cat:'MARKETING POA',task:'WhatsApp broadcast to older batches',status:'Not Started',owner:'Marketing',next:'Can start immediately',pri:'High',notes:''},
+  {id:62,cat:'MARKETING POA',task:'Email drip sequence for warm leads — 5-email series',status:'Not Started',owner:'Marketing',next:'Can start drafting now',pri:'High',notes:''},
+  {id:63,cat:'MARKETING POA',task:"Quora/Reddit answers on 'online MS worth it India'",status:'Not Started',owner:'Content Team',next:'Can start immediately',pri:'Medium',notes:''},
+  {id:64,cat:'MARKETING POA',task:'Cross-promote on Scaler YouTube channel + podcasts',status:'Not Started',owner:'Marketing',next:'Coordinate with YouTube team',pri:'Medium',notes:''},
+  {id:65,cat:'MARKETING POA',task:'In-product banner/notification for active Scaler learners',status:'Not Started',owner:'Product + Marketing',next:'Needs product team alignment',pri:'High',notes:''},
+  {id:66,cat:'MARKETING POA',task:'SEO blog blitz — 10 comparison articles',status:'Not Started',owner:'Content Team',next:'Week 3-4 per plan',pri:'High',notes:''},
+  {id:67,cat:'MARKETING POA',task:'Video testimonials — career switcher + salary growth stories',status:'Not Started',owner:'Content Team',next:'Start sourcing alumni now',pri:'High',notes:''},
+  {id:68,cat:'MARKETING POA',task:'Retargeting ads for website visitors (small budget)',status:'Not Started',owner:'Marketing',next:'Small budget to be allocated',pri:'Medium',notes:''},
+  {id:69,cat:'MARKETING POA',task:'EdTech media partnerships — Shiksha + CollegeDunia listings',status:'Not Started',owner:'Marketing',next:'Outreach needed',pri:'Medium',notes:''},
+  {id:70,cat:'MARKETING POA',task:'Ambassador / Referral program launch (alumni-driven)',status:'Not Started',owner:'Marketing',next:'After alumni pipeline built',pri:'Medium',notes:''},
+  {id:71,cat:'MARKETING POA',task:'Podcast series: MS in CS — ROI Reality Check',status:'Not Started',owner:'Content Team',next:'Long-term',pri:'Low',notes:''},
+  {id:72,cat:'WOOLF USP',task:'Global alumni network (50+ countries) — verify scope + position in sales pitch',status:'Waiting',owner:'Mihir',next:'Follow up with Mihir',pri:'High',notes:'Strong differentiator for career growth beyond India angle'},
+  {id:73,cat:'WOOLF USP',task:'Lead set that Woolf used to share with Scaler — any update?',status:'Waiting',owner:'Mihir',next:'Follow up with Mihir',pri:'High',notes:''},
+  {id:74,cat:'WOOLF USP',task:'Woolf team member joining monthly AMA',status:'In Progress',owner:'Mihir',next:'Mihir is working on it. Shared AMA data + future dates with him.',pri:'High',notes:'Shared session links and future AMA dates already'},
+  {id:75,cat:'WOOLF USP',task:'ECTS Credits explainer video (co-branded)',status:'In Progress',owner:'Mihir',next:'Mihir is working on it. Impact analysis sent.',pri:'High',notes:'L2P increases with Woolf faces. Two-body benefit established.'},
+  {id:76,cat:'WOOLF USP',task:"Degree verification on Woolf's website / redirect for employers",status:'Not Started',owner:'Mihir',next:'Raise with Woolf — flagged in doc',pri:'High',notes:"'Recognised degree hai ki nahi?' — learners asking. Verification/redirect needed."},
+  {id:77,cat:'WOOLF USP',task:'Named faculty bios on landing page (2-3 Woolf-affiliated)',status:'Not Started',owner:'Aayush + Mihir',next:'Check with both',pri:'Medium',notes:'Credibility boost for landing page'},
+  {id:78,cat:'WOOLF USP',task:'LinkedIn Badge Integration (official Woolf digital badge)',status:'Not Started',owner:'Mihir',next:'Raise with Woolf',pri:'High',notes:'Organic visibility each time a graduate shares'},
+  {id:79,cat:'WOOLF USP',task:'ECTS Credit Transfer Guarantee Letter template',status:'Not Started',owner:'Mihir',next:'Raise with Woolf',pri:'Medium',notes:'For PhD / university applications'},
+  {id:80,cat:'ALUMNI CONNECT',task:'Pull list of all graduated Neovarsity students from LMS + filter for positive outcomes',status:'Not Started',owner:'Ops / LMS Team',next:'Do this first before any alumni activation',pri:'High',notes:'Filter for: job switch, salary hike, active on LinkedIn'},
+  {id:81,cat:'ALUMNI CONNECT',task:'Activate Acad alumni (very few in system)',status:'Not Started',owner:'Marketing',next:'After LMS pull done',pri:'High',notes:''},
+  {id:82,cat:'ALUMNI CONNECT',task:'Activate DevOps alumni (zero currently)',status:'Not Started',owner:'Marketing',next:'After LMS pull done',pri:'High',notes:''},
+  {id:83,cat:'ALUMNI CONNECT',task:'Mandatory exit form at graduation (role + company + LinkedIn + permissions)',status:'Not Started',owner:'Product',next:'Set up in LMS',pri:'High',notes:''},
+  {id:84,cat:'ALUMNI CONNECT',task:'Ask alumni to: write LinkedIn post + record 60-sec video + refer 2-3 peers',status:'Not Started',owner:'Marketing',next:'After alumni activation',pri:'High',notes:''},
+  {id:85,cat:'ALUMNI CONNECT',task:'Auto-generated LinkedIn post template for graduates',status:'Not Started',owner:'Marketing',next:'Quick to create — do now',pri:'Medium',notes:'One-click shareable template'},
+  {id:86,cat:'AMA STRATEGY',task:'Beginner batch AMAs — career transition stories + first tech job',status:'Not Started',owner:'Marketing',next:'Plan sessions',pri:'Medium',notes:'Speakers: successful career switchers, Scaler alumni who landed first tech role'},
+  {id:87,cat:'AMA STRATEGY',task:'Intermediate batch AMAs — salary negotiation + specialisation paths',status:'Not Started',owner:'Marketing',next:'Plan sessions',pri:'Medium',notes:'Speakers: graduates with 50%+ salary jumps + best instructors'},
+  {id:88,cat:'AMA STRATEGY',task:'Advanced batch AMAs — system design + AI in production + leadership',status:'Not Started',owner:'Marketing',next:'Plan sessions',pri:'Medium',notes:'Speakers: founders + company faces for ads/meta'},
+  {id:89,cat:'PLACEMENT REPORT',task:'1-page infographic — avg salary %, top companies, career transition rate',status:'Not Started',owner:'Marketing + Data',next:'Pull data first, then design',pri:'High',notes:'For website + counsellor pitch deck'},
+  {id:90,cat:'PLACEMENT REPORT',task:'Detailed PDF report (5-8 pages) behind lead-capture form',status:'Not Started',owner:'Marketing + Data',next:'After infographic done',pri:'High',notes:'Full breakdown with company logos + batch-wise analysis'},
+  {id:91,cat:'KPIs',task:'Dashboard: total payments per week (target: 45/week)',status:'Not Started',owner:'Ops / Analytics',next:'Set up weekly reporting',pri:'High',notes:''},
+  {id:92,cat:'KPIs',task:'Dashboard: Calendly bookings per day (trend)',status:'Not Started',owner:'Ops / Analytics',next:'Set up tracking',pri:'High',notes:''},
+  {id:93,cat:'KPIs',task:'Dashboard: booking-to-show rate (target: >70%)',status:'Not Started',owner:'Ops / Analytics',next:'Set up tracking',pri:'High',notes:''},
+  {id:94,cat:'KPIs',task:'Dashboard: show-to-payment conversion (target: >25%)',status:'Not Started',owner:'Ops / Analytics',next:'Set up tracking',pri:'High',notes:''},
+  {id:95,cat:'KPIs',task:'Dashboard: organic traffic to /neovarsity/ pages weekly',status:'Not Started',owner:'SEO / Analytics',next:'Set up in GA4',pri:'High',notes:''},
+  {id:96,cat:'KPIs',task:'Dashboard: older batch re-engagement (emails opened + calls booked + converted)',status:'Not Started',owner:'Marketing + Analytics',next:'Set up tracking',pri:'High',notes:''},
+  {id:97,cat:'KPIs',task:'Dashboard: blog content published (target: 2-4/week)',status:'Not Started',owner:'Content Lead',next:'Weekly check-in',pri:'Medium',notes:''}
+];
+
+let data=[];
+let nextId=98;
+let saveTimer=null;
+
+async function loadData(){
+  try{
+    const r=await window.storage.get('nv_tracker_v2');
+    if(r&&r.value){
+      const parsed=JSON.parse(r.value);
+      data=parsed.rows;
+      nextId=parsed.nextId||data.reduce((a,b)=>Math.max(a,b.id),0)+1;
+    } else {
+      data=DEFAULT_DATA.map(d=>({...d}));
+    }
+  } catch(e){
+    data=DEFAULT_DATA.map(d=>({...d}));
+  }
+  populateCatFilter();
+  renderTable();
+}
+
+async function saveData(){
+  try{
+    await window.storage.set('nv_tracker_v2',JSON.stringify({rows:data,nextId}));
+    const el=document.getElementById('saved-ind');
+    el.classList.add('show');
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>el.classList.remove('show'),1800);
+  } catch(e){}
+}
+
+function populateCatFilter(){
+  const sel=document.getElementById('catFilter');
+  CATEGORIES.forEach(c=>{
+    const o=document.createElement('option');
+    o.value=c;o.textContent=c;
+    sel.appendChild(o);
+  });
+}
+
+function getFiltered(){
+  const q=document.getElementById('srch').value.toLowerCase();
+  const cat=document.getElementById('catFilter').value;
+  const st=document.getElementById('stFilter').value;
+  const pri=document.getElementById('priFilter').value;
+  return data.filter(r=>{
+    if(cat&&r.cat!==cat)return false;
+    if(st&&r.status!==st)return false;
+    if(pri&&r.pri!==pri)return false;
+    if(q&&!(r.task.toLowerCase().includes(q)||r.owner.toLowerCase().includes(q)||r.next.toLowerCase().includes(q)||r.notes.toLowerCase().includes(q)||r.cat.toLowerCase().includes(q)))return false;
+    return true;
+  });
+}
+
+function statusClass(s){
+  if(s==='Done')return 'st-done';
+  if(s==='In Progress')return 'st-inprog';
+  if(s==='Waiting')return 'st-waiting';
+  if(s==='Blocked')return 'st-blocked';
+  return 'st-not';
+}
+
+function renderStats(){
+  const all=data;
+  const done=all.filter(r=>r.status==='Done').length;
+  const inprog=all.filter(r=>r.status==='In Progress').length;
+  const waiting=all.filter(r=>r.status==='Waiting').length;
+  const blocked=all.filter(r=>r.status==='Blocked').length;
+  const notstart=all.filter(r=>r.status==='Not Started').length;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><b>${all.length}</b>Total</div>
+    <div class="stat"><b style="color:#0F6E56">${done}</b>Done</div>
+    <div class="stat"><b style="color:#854F0B">${inprog}</b>In Progress</div>
+    <div class="stat"><b style="color:#185FA5">${waiting}</b>Waiting</div>
+    <div class="stat"><b style="color:#A32D2D">${blocked}</b>Blocked</div>
+    <div class="stat"><b style="color:var(--color-text-secondary)">${notstart}</b>Not Started</div>
+  `;
+}
+
+function renderTable(){
+  const filtered=getFiltered();
+  document.getElementById('rowcount').textContent=filtered.length+' tasks';
+  renderStats();
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  let lastCat='';
+  filtered.forEach(row=>{
+    if(row.cat!==lastCat){
+      const tr=document.createElement('tr');
+      tr.className='cat-row';
+      tr.innerHTML=`<td colspan="8">${row.cat}</td>`;
+      tbody.appendChild(tr);
+      lastCat=row.cat;
+    }
+    const tr=document.createElement('tr');
+    tr.dataset.id=row.id;
+    const stOpts=STATUSES.map(s=>`<option ${s===row.status?'selected':''}>${s}</option>`).join('');
+    const priOpts=PRIORITIES.map(p=>`<option ${p===row.pri?'selected':''}>${p}</option>`).join('');
+    tr.innerHTML=`
+      <td><select class="filter" style="width:100%;font-size:11px" onchange="updateField(${row.id},'cat',this.value)">${CATEGORIES.map(c=>`<option ${c===row.cat?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td><div class="task-cell" contenteditable="true" onblur="updateField(${row.id},'task',this.textContent.trim())">${esc(row.task)}</div></td>
+      <td><select class="status ${statusClass(row.status)}" onchange="updateField(${row.id},'status',this.value)">${stOpts}</select>
+      </td>
+      <td><textarea class="editable" rows="2" onblur="updateField(${row.id},'owner',this.value)">${esc(row.owner)}</textarea></td>
+      <td><textarea class="editable" rows="2" onblur="updateField(${row.id},'next',this.value)">${esc(row.next)}</textarea></td>
+      <td><select class="filter" style="width:100%;font-size:11px" onchange="updateField(${row.id},'pri',this.value)">${PRIORITIES.map(p=>`<option ${p===row.pri?'selected':''}>${p}</option>`).join('')}</select>
+      <br><span class="pri pri-${row.pri}">${row.pri}</span></td>
+      <td><textarea class="editable" rows="2" onblur="updateField(${row.id},'notes',this.value)">${esc(row.notes)}</textarea></td>
+      <td><button class="del-btn" onclick="deleteRow(${row.id})" title="Delete"><i class="ti ti-trash" aria-hidden="true"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function updateField(id,field,val){
+  const row=data.find(r=>r.id===id);
+  if(row){
+    row[field]=val.trim();
+    if(field==='status'||field==='pri')renderTable();
+    saveData();
+  }
+}
+
+function deleteRow(id){
+  data=data.filter(r=>r.id!==id);
+  renderTable();
+  saveData();
+}
+
+function addRow(){
+  const cat=document.getElementById('catFilter').value||'ELECTIVES';
+  const newRow={id:nextId++,cat,task:'New task',status:'Not Started',owner:'',next:'',pri:'Medium',notes:''};
+  data.push(newRow);
+  document.getElementById('catFilter').value=cat;
+  renderTable();
+  saveData();
+  const lastRow=document.querySelector('#tbody tr:last-child .task-cell');
+  if(lastRow){lastRow.focus();document.execCommand('selectAll');}
+}
+
+loadData();
+</script>
